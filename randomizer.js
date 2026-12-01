@@ -5914,14 +5914,14 @@ function runFelineAthletesClub(rawData, showData) {
     if (index) addLine(lines,'');
     addLine(lines,bold(sportLabel + ' - ' + cls.code));
     addLine(lines,'Class Size: ' + classSize + ' cats');
-    addLine(lines,isSpecials ? 'FAC Qualification: none — Specials class' : (classSize >= 6 ? 'FAC Qualification: 1st-5th' : 'FAC Qualification: none — minimum 6 cats required'));
+    addLine(lines,classSize >= 6 ? 'FAC Qualification: 1st-5th' : 'FAC Qualification: none — minimum 6 cats required');
     addLine(lines,'');
     ranked.forEach((name,placeIndex) => {
       const duplicateKey = cls.sport + '|' + cls.code.toLowerCase() + '|' + name.toLowerCase();
       if (seen.has(duplicateKey)) throw new Error('Duplicate entry across ' + sportLabel + ' - ' + cls.code + ': ' + name);
       seen.add(duplicateKey);
       const place = placeIndex + 1;
-      const qualified = !isSpecials && classSize >= 6 && place <= 5;
+      const qualified = classSize >= 6 && place <= 5;
       const points = SS_CONFIG.placementPoints[place] || 0;
       addLine(lines,placementLabel(place) + ' ' + name + (qualified ? ' — FAC Q' : ''));
       records.push({
