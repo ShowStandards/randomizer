@@ -5838,6 +5838,7 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
   const sportByName = Object.fromEntries(
     Object.entries(SS_FAC_SPORTS).map(([key,label]) => [label.toLowerCase(),key])
   );
+  sportByName.agility = sportByName['feline agility'];
   const normalizeCode = value => cleanLine(value).toLowerCase().replace(/\.$/,'').replace(/\s+/g,'');
   rows.forEach((line, index) => {
     if (!line) return;
@@ -5848,7 +5849,7 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
     if (match) {
       sport = sportByName[cleanLine(match[1]).toLowerCase()] || null;
       code = normalizeCode(match[2]);
-      if (sport && code !== SS_FAC_SPECIALS_CODE && !(code in SS_FAC_ENTRY_CODES) && !(code in SS_FAC_TITLE_CODES)) {
+      if (sport && code !== SS_FAC_SPECIALS_CODE && code !== 'championship' && !(code in SS_FAC_ENTRY_CODES) && !(code in SS_FAC_TITLE_CODES)) {
         throw new Error('Unknown Feline Athletics class code "' + match[2] + '" on line ' + (index+1));
       }
     }
@@ -5856,8 +5857,8 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
     if (sport && code) {
       current = {
         sport, code:match[2].trim(),
-        level:SS_FAC_TITLE_CODES[code] || 'novice',
-        legacy:!(code in SS_FAC_TITLE_CODES) && code !== SS_FAC_SPECIALS_CODE,
+        level:code === 'championship' ? 'champion' : (SS_FAC_TITLE_CODES[code] || 'novice'),
+        legacy:!(code in SS_FAC_TITLE_CODES) && code !== SS_FAC_SPECIALS_CODE && code !== 'championship',
         entries:[]
       };
       classes.push(current);
