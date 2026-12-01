@@ -5817,11 +5817,13 @@ function normalizeFacLevel(value) {
 }
 
 const SS_FAC_ENTRY_CODES = {
-  cab:'Feline Agility', caai:'Feline Agility', caaii:'Feline Agility',
-  cach:'Feline Agility', cagch:'Feline Agility',
-  fsp:'Timed Sprint', afsp:'Timed Sprint', hjn:'High Jump', hji:'High Jump', hja:'High Jump',
-  hjx:'High Jump', hje:'High Jump', hjch:'High Jump', flj:'Long Jump', aflj:'Long Jump',
-  feq:'Equilibrium', afeq:'Equilibrium', xfeq:'Equilibrium', fcl:'Tower Climb', fea:'Escape Cat'
+  cab:'Feline Agility', caai:'Feline Agility', caaii:'Feline Agility', cach:'Feline Agility', cagch:'Feline Agility',
+  fsp:'Timed Sprint', afsp:'Timed Sprint', xfsp:'Timed Sprint', mfsp:'Timed Sprint', chsp:'Timed Sprint',
+  hjn:'High Jump', hji:'High Jump', hja:'High Jump', hjx:'High Jump', hje:'High Jump', hjch:'High Jump',
+  flj:'Long Jump', aflj:'Long Jump', xflj:'Long Jump', mflj:'Long Jump', chflj:'Long Jump',
+  feq:'Equilibrium', afeq:'Equilibrium', xfeq:'Equilibrium', mfeq:'Equilibrium', chfeq:'Equilibrium',
+  fcl:'Tower Climb', afcl:'Tower Climb', xfcl:'Tower Climb', mfcl:'Tower Climb', chfcl:'Tower Climb',
+  fea:'Escape Cat', afea:'Escape Cat', xfea:'Escape Cat', mfea:'Escape Cat', chfea:'Escape Cat'
 };
 const SS_FAC_TITLE_CODES = {
   athn:'novice', ath:'athlete', atha:'advanced',
