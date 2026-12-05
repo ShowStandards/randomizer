@@ -3701,35 +3701,29 @@ async function loadChampionshipShows() {
 async function loadRecordsForShowIds(supabase, showIds, showKind) {
   const all = [];
   const chunkSize = 100;
+  const pageSize = 500;
   const kind = showKind || 'conformation';
+  let columns = 'upload_id, animal_id, placement, class, activity_key, score, max_score, passed, score_label';
 
   for (let i = 0; i < showIds.length; i += chunkSize) {
     const chunk = showIds.slice(i, i + chunkSize);
-
-    let query = supabase
-      .from('show_records')
-      .select('upload_id, animal_id, placement, class, activity_key, score, max_score, passed, score_label')
-      .in('upload_id', chunk)
-      .eq('show_type', kind);
-
-    let { data, error } = await query;
-
-    if (error && /activity_key|score|max_score|passed|score_label|column/i.test(String(error.message || ''))) {
-      const retry = await supabase
-        .from('show_records')
-        .select('upload_id, animal_id, placement, class')
+    for (let offset = 0; ; offset += pageSize) {
+      const fetchPage = () => supabase.from('show_records')
+        .select(columns)
         .in('upload_id', chunk)
-        .eq('show_type', kind);
-
-      data = retry.data;
-      error = retry.error;
+        .eq('show_type', kind)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      let { data, error } = await fetchPage();
+      if (error && columns.includes('activity_key') && /activity_key|score|max_score|passed|score_label|column/i.test(String(error.message || ''))) {
+        columns = 'upload_id, animal_id, placement, class';
+        ({ data, error } = await fetchPage());
+      }
+      if (error) throw new Error('Qualifier record load failed: ' + error.message);
+      all.push(...(data || []));
+      if (!data || data.length < pageSize) break;
     }
-
-    if (error) throw new Error('Qualifier record load failed: ' + error.message);
-    all.push(...(data || []));
-
-    }
-
+  }
   return all;
 }
 async function loadChampionshipAnimals(supabase, animalIds) {
