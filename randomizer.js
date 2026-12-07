@@ -3975,45 +3975,25 @@ function activityClassWithoutActivityPrefix(className, activityName) {
   return value || 'Championship';
 }
 
-function recordBelongsToSelectedActivity(record, activityKey) {
+function championshipActivityKey(record, species) {
+  const raw = cleanLine(record.activity_key);
+  const parent = cleanLine(record.class).split(' - ')[0];
+  return resolveActivityKeyFromName(raw || parent, species) || raw || null;
+}
+
+function recordBelongsToSelectedActivity(record, activityKey, species) {
   if (!activityKey) return true;
-  if (record.activity_key) return String(record.activity_key) === String(activityKey);
-
-  const display = displayActivityNameForKey(activityKey);
-  const cls = cleanLine(record.class).toLowerCase();
-  const name = cleanLine(display).toLowerCase();
-
-  return cls === name || cls.startsWith(name + ' - ');
+  return championshipActivityKey(record, species) ===
+    (resolveActivityKeyFromName(activityKey, species) || activityKey);
 }
 
-function activityInfoFromRecord(record, selectedActivityKey) {
-  const explicitKey = record.activity_key || selectedActivityKey || null;
-
-  if (explicitKey) {
-    return {
-      key: explicitKey,
-      name: displayActivityNameForKey(explicitKey)
-    };
-  }
-
-  const classText = cleanLine(record.class);
-  const known = activityTypesCache
-    .slice()
-    .sort((a, b) =>
-      String(b.display_name || '').length - String(a.display_name || '').length
-    )
-    .find(row => {
-      const display = cleanLine(row.display_name).toLowerCase();
-      const cls = classText.toLowerCase();
-      return cls === display || cls.startsWith(display + ' - ');
-    });
-
-  return known
-    ? { key: known.activity_key, name: known.display_name }
-    : { key: null, name: classText.split(' - ')[0] || 'Activity' };
+function activityInfoFromRecord(record, selectedActivityKey, species) {
+  const key = championshipActivityKey(record, species) || selectedActivityKey || null;
+  return { key, name: key ? displayActivityNameForKey(key) :
+    cleanLine(record.class).split(' - ')[0] || 'Activity' };
 }
 
-function buildActivityChampionshipRawData(qualifyingRecords, animalsById, activityKey) {
+function buildActivityChampionshipRawData(qualifyingRecords, animalsById, activityKey, species) {
   const byActivity = new Map();
   const usedActivityAnimal = new Set();
 
@@ -4024,7 +4004,7 @@ function buildActivityChampionshipRawData(qualifyingRecords, animalsById, activi
     const animal = animalsById.get(animalId);
     if (!animal) return;
 
-    const activityInfo = activityInfoFromRecord(record, activityKey);
+    const activityInfo = activityInfoFromRecord(record, activityKey, species);
     const activityName = cleanLine(activityInfo.name || 'Activity');
     const uniqueKey = (activityInfo.key || activityName.toLowerCase()) + '::' + animalId;
 
@@ -4089,7 +4069,7 @@ async function buildActivityChampionshipQualifiers(showData, previewOnly) {
 
   const qualifyingRecords = records.filter(record =>
     record.animal_id &&
-    (championshipIncludesAllActivities() || recordBelongsToSelectedActivity(record, activityKey)) &&
+    (championshipIncludesAllActivities() || recordBelongsToSelectedActivity(record, activityKey, showData.species)) &&
     activityChampionshipRecordAllowed(record, rule)
   );
 
@@ -4097,7 +4077,7 @@ async function buildActivityChampionshipQualifiers(showData, previewOnly) {
   if (!animalIds.length) throw new Error('No animals met the selected activity Championship qualification rule.');
 
   const animalsById = await loadChampionshipAnimals(supabase, animalIds);
-  const built = buildActivityChampionshipRawData(qualifyingRecords, animalsById, activityKey);
+  const built = buildActivityChampionshipRawData(qualifyingRecords, animalsById, activityKey, showData.species);
 
   championshipPreviewCache = {
     seriesName: seriesName === '__ALL_SAVED__' ? 'Selected Saved Shows' : seriesName,
