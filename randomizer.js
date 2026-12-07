@@ -500,40 +500,31 @@ function displayActivityNameForKey(key) {
 function resolveActivityKeyFromName(activityName, species) {
   const text = cleanLine(activityName).toLowerCase();
   const selectedSpecies = cleanLine(species).toLowerCase();
-
-  const direct = activityTypesCache.find(row => {
-    if (!speciesValueMatches(row.species, selectedSpecies)) return false;
-    return (
-      cleanLine(row.activity_key).toLowerCase().replace(/_/g, ' ') === text ||
-      cleanLine(row.display_name).toLowerCase() === text
-    );
-  });
-
+  const normalize = value => cleanLine(value).toLowerCase().replace(/_/g, ' ');
+  const eligible = activityTypesCache.filter(row => row.active !== false && speciesValueMatches(row.species, selectedSpecies));
+  const target = key => eligible.find(row => normalize(row.activity_key) === normalize(key));
+  const legacy = selectedSpecies === 'dog' ? {'coach dog':'carriage_dog'} :
+    selectedSpecies === 'horse' ? {'horse racing':'flat_racing','vaulting':'equine_vaulting'} :
+    selectedSpecies === 'cat' ? {'vaulting':'feline_vaulting'} : {};
+  const canonical = target(legacy[normalize(text)]);
+  if (legacy[normalize(text)] && canonical) return canonical.activity_key;
+  const direct = target(text) || eligible.find(row => normalize(row.display_name) === normalize(text));
   if (direct) return direct.activity_key;
-
-  const aliases = activityAliasesCache
-    .filter(row => !row.species || cleanLine(row.species).toLowerCase() === selectedSpecies)
-    .sort((a, b) => Number(a.priority || 100) - Number(b.priority || 100));
-
+  const aliases = activityAliasesCache.filter(row => row.active !== false &&
+    (!row.species || cleanLine(row.species).toLowerCase() === selectedSpecies) && target(row.activity_key))
+    .sort((a,b) => Number(a.priority ?? 100)-Number(b.priority ?? 100) ||
+      String(b.alias_pattern || '').length-String(a.alias_pattern || '').length);
   const match = aliases.find(row => {
     const pattern = cleanLine(row.alias_pattern).toLowerCase();
     if (!pattern) return false;
-
-    switch (row.match_type) {
-      case 'exact':
-        return text === pattern;
-      case 'contains':
-        return text.includes(pattern);
-      case 'regex':
-        try { return new RegExp(row.alias_pattern, 'i').test(activityName); }
-        catch (_) { return false; }
-      case 'starts_with':
-      default:
-        return text.startsWith(pattern);
+    switch(row.match_type) {
+      case 'exact': return text === pattern;
+      case 'contains': return text.includes(pattern);
+      case 'regex': try { return new RegExp(row.alias_pattern,'i').test(activityName); } catch (_) { return false; }
+      default: return text === pattern || text.startsWith(pattern + ' ') || text.startsWith(pattern + '-');
     }
   });
-
-  return match ? match.activity_key : null;
+  return match ? target(match.activity_key).activity_key : null;
 }
 
 async function populateActivitySelector() {
