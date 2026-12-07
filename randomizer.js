@@ -4011,10 +4011,12 @@ function buildActivityChampionshipRawData(qualifyingRecords, animalsById, activi
     // One qualifying appearance per animal PER activity.
     if (usedActivityAnimal.has(uniqueKey)) return;
 
-    const className = activityClassWithoutActivityPrefix(
-      record.class,
-      activityName
-    );
+    const originalClass = cleanLine(record.class);
+    const parent = originalClass.split(' - ')[0];
+    const parentKey = resolveActivityKeyFromName(parent, species);
+    const className = parentKey && parentKey === activityInfo.key
+      ? activityClassWithoutActivityPrefix(originalClass, parent)
+      : activityClassWithoutActivityPrefix(originalClass, activityName);
 
     if (!byActivity.has(activityName)) {
       byActivity.set(activityName, new Map());
