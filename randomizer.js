@@ -3500,8 +3500,8 @@ function updatePhase1UI() {
       ensureHuntingControls();
       renderHuntingControls();
     } else if (isFelineAthletes) {
-      select.innerHTML = Object.entries(SS_FAC_SPORTS).map(([value,label]) =>
-        '<option value="' + value + '">' + label + '</option>'
+      select.innerHTML = Object.keys(SS_FAC_SPORTS).map(value =>
+        '<option value="' + value + '">' + escapeHtml(facSportLabel(value)) + '</option>'
       ).join('');
       if ([...select.options].some(option => option.value === current)) select.value = current;
     } else if (isSpaniel) {
@@ -5795,6 +5795,12 @@ const SS_FAC_SPORTS = {
   escape_cat: 'Escape Cat'
 };
 
+function facSportLabel(key) {
+  if (!Object.prototype.hasOwnProperty.call(SS_FAC_SPORTS, key)) return null;
+  const row = activityTypesCache.find(row => row.activity_key === key);
+  return row ? row.display_name : (key === 'feline_agility' ? 'Agility' : SS_FAC_SPORTS[key]);
+}
+
 const SS_FAC_LEVELS = {
   novice: { label:'Novice', title:'AthN', required:2 },
   athlete: { label:'Athlete', title:'Ath', required:3 },
@@ -5832,7 +5838,11 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
   const sportByName = Object.fromEntries(
     Object.entries(SS_FAC_SPORTS).map(([key,label]) => [label.toLowerCase(),key])
   );
-  sportByName.agility = sportByName['feline agility'];
+  for (const key of Object.keys(SS_FAC_SPORTS)) {
+    sportByName[facSportLabel(key).toLowerCase()] = key;
+  }
+  sportByName.agility = 'feline_agility';
+  sportByName['feline agility'] = 'feline_agility';
   const normalizeCode = value => cleanLine(value).toLowerCase().replace(/\.$/,'').replace(/\s+/g,'');
   rows.forEach((line, index) => {
     if (!line) return;
@@ -5865,7 +5875,7 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
     }
     if (!current) throw new Error('Expected a sport/class heading before entries (line ' + (index+1) + ').');
     if (!/\s+-\s+[^-]+$/.test(line)) throw new Error('Invalid cat entry on line ' + (index+1) + ': ' + line);
-    if (current.entries.includes(line)) throw new Error('Duplicate cat in ' + SS_FAC_SPORTS[current.sport] + ' - ' + current.code + ': ' + line);
+    if (current.entries.includes(line)) throw new Error('Duplicate cat in ' + facSportLabel(current.sport) + ' - ' + current.code + ': ' + line);
     current.entries.push(line);
   });
   // Multiple owners may submit the same sport/class heading. Merge every
@@ -5879,7 +5889,7 @@ function parseFelineAthletesClasses(rawData, fallbackSport) {
     for (const entry of cls.entries) {
       const entryKey = entry.toLowerCase().replace(/\s+/g, ' ').trim();
       if (target.entryNames.has(entryKey)) {
-        throw new Error('Duplicate cat in ' + SS_FAC_SPORTS[cls.sport] + ' - ' + cls.code + ': ' + entry);
+        throw new Error('Duplicate cat in ' + facSportLabel(cls.sport) + ' - ' + cls.code + ': ' + entry);
       }
       target.entryNames.add(entryKey);
       target.entries.push(entry);
@@ -5894,13 +5904,13 @@ function runFelineAthletesClub(rawData, showData) {
   }
   const fallbackSport = cleanLine(showData.associationEventType || showData.specialtyEventType);
   const classes = parseFelineAthletesClasses(rawData, fallbackSport);
-  if (!classes.length) throw new Error('No Feline Athletics classes found. Use headings such as "Timed Sprint - FSp" or "Feline Agility - CAB" followed by Cat Name - Owner entries.');
+  if (!classes.length) throw new Error('No Feline Athletics classes found. Use headings such as "Timed Sprint - FSp" or "Agility - CAB" followed by Cat Name - Owner entries.');
 
   const lines = [bold('Feline Athletes Club'), ''];
   const records = [];
   const seen = new Set();
   classes.forEach((cls,index) => {
-    const sportLabel = SS_FAC_SPORTS[cls.sport];
+    const sportLabel = facSportLabel(cls.sport);
     if (!sportLabel) throw new Error('Unknown Feline Athletics sport: ' + cls.sport);
     const level = SS_FAC_LEVELS[cls.level];
     const ranked = shuffle(cls.entries.slice());
