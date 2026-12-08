@@ -501,7 +501,11 @@ function resolveActivityKeyFromName(activityName, species) {
   const text = cleanLine(activityName).toLowerCase();
   const selectedSpecies = cleanLine(species).toLowerCase();
 
-  const direct = activityTypesCache.find(row => {
+  const eligible = activityTypesCache.filter(row => row.active !== false && speciesValueMatches(row.species, selectedSpecies));
+  const normalized = text.replace(/_/g, ' ');
+  const exactKey = eligible.find(row => cleanLine(row.activity_key).toLowerCase().replace(/_/g, ' ') === normalized);
+  if (exactKey) return exactKey.activity_key;
+  const direct = eligible.find(row => {
     if (!speciesValueMatches(row.species, selectedSpecies)) return false;
     return (
       cleanLine(row.activity_key).toLowerCase().replace(/_/g, ' ') === text ||
@@ -512,7 +516,7 @@ function resolveActivityKeyFromName(activityName, species) {
   if (direct) return direct.activity_key;
 
   const aliases = activityAliasesCache
-    .filter(row => !row.species || cleanLine(row.species).toLowerCase() === selectedSpecies)
+    .filter(row => row.active !== false && (!row.species || cleanLine(row.species).toLowerCase() === selectedSpecies) && eligible.some(activity => activity.activity_key === row.activity_key))
     .sort((a, b) => Number(a.priority || 100) - Number(b.priority || 100));
 
   const match = aliases.find(row => {
@@ -529,7 +533,7 @@ function resolveActivityKeyFromName(activityName, species) {
         catch (_) { return false; }
       case 'starts_with':
       default:
-        return text.startsWith(pattern);
+        return text === pattern || text.startsWith(pattern + ' ') || text.startsWith(pattern + '-') || text.startsWith(pattern + ':');
     }
   });
 
