@@ -6450,7 +6450,12 @@ function runActivity(rawData, showData) {
   const noDivisions = type.includes('no-division');
   const bestInField = type.includes('best-in-field');
   const parsedActivities = noDivisions ? parseActivityNoDivisions(rawData, scored) : parseActivityWithDivisions(rawData, scored);
-  const activities = mergeActivityBlocks(parsedActivities);
+  // Resolve legacy headings before grouping so equivalent classes compete together.
+  const normalizedActivities = parsedActivities.map(block => {
+    const key = resolveActivityKeyFromName(block.activity, showData.species);
+    return key ? { ...block, activity: displayActivityNameForKey(key) } : block;
+  });
+  const activities = mergeActivityBlocks(normalizedActivities);
   if (!activities.length) throw new Error('No valid activity entries found.');
   const lines = [], records = [];
 
