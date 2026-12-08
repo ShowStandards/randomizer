@@ -163,7 +163,7 @@ function getShowTypeKind(showType, showData) {
   // Spaniel Club working classes and challenges are activity records.
   // Only the club's conformation event belongs in conformation totals.
   if (showData && showData.associationKey === 'spaniel_club') {
-    return showData.associationEventType === 'conformation' ? 'conformation' : 'activity';
+    return ['conformation','breed-specialty','rare-breed'].includes(showData.associationEventType) ? 'conformation' : 'activity';
   }
 
   if (showData && showData.associationEventType === 'gaiting') return 'activity';
@@ -3040,17 +3040,18 @@ async function runSpanielClub(rawData, showData){
   const lines=[];
   const records=[];
 
-  if(event==='conformation'){
-    const result=runConformation(rawData,Object.assign({},showData,{showType:'conformation'}));
+  if(['conformation','breed-specialty','rare-breed'].includes(event)){
+    const result=runConformation(rawData,Object.assign({},showData,{showType:event}));
     (result.records||[]).forEach(r=>{
       r.association_key='spaniel_club';
       r.association_event_type='conformation';
+      if(event!=='conformation') return; // Preserve specialty scope and awards.
       r.show_scope='association';
       // Spaniel Club uses BIS terminology; do not convert its final to BISS.
       if(cleanLine(r.placement)==='Best in Show Specialty') r.placement='Best in Show';
       if(cleanLine(r.placement)==='Reserve Best in Show Specialty') r.placement='Reserve Best in Show';
     });
-    result.lines.unshift(bold('Spaniel Club Conformation'));
+    result.lines.unshift(bold(event==='breed-specialty'?'Spaniel Club Breed Specialty':event==='rare-breed'?'Spaniel Club Rare Breed Specialty':'Spaniel Club Conformation'));
     return result;
   }
 
@@ -3511,6 +3512,8 @@ function updatePhase1UI() {
     } else if (isSpaniel) {
       select.innerHTML = [
         ['conformation','Spaniel Club Conformation'],
+        ['breed-specialty','Spaniel Club Breed Specialty'],
+        ['rare-breed','Spaniel Club Rare Breed Specialty'],
         ['working','Working Classes'],
         ['companion','Companion Classes'],
         ['challenge','Challenge Class'],
