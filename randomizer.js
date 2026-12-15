@@ -4466,11 +4466,19 @@ function activityPoints(place) {
   if (String(place || '').toLowerCase() === 'best in field') return SS_CONFIG.placementPoints[1] || 5;
   return SS_CONFIG.placementPoints[Number(place)] || 0;
 }
+function gaitedAssociationActivityKey(activity, showData) {
+  if (cleanLine(showData.species).toLowerCase() !== 'horse' ||
+      !/\bgait(?:ed horse|ing) association\b/i.test(showData.showName || '')) return null;
+  const label = cleanLine(activity).replace(/^\d+:\s*/, '').toLowerCase();
+  if (/^(five-gaited|icelandic|english pleasure|western pleasure)(?:$|\s+-\s+)/.test(label)) return 'gaiting';
+  if (/^(fine harness|carriage)(?:$|\s+-\s+)/.test(label)) return 'harness_horse';
+  return null;
+}
 function activityRecord(records, showData, activity, className, entry, place, awardName) {
-  const selectedKey =
+  const selectedKey = gaitedAssociationActivityKey(activity, showData) || (
     showData.activityKey && showData.activityKey !== '__MIXED__'
       ? showData.activityKey
-      : resolveActivityKeyFromName(activity, showData.species);
+      : resolveActivityKeyFromName(activity, showData.species));
 
   records.push({
     show_name: showData.showName,
@@ -6459,6 +6467,8 @@ function runActivity(rawData, showData) {
   const parsedActivities = noDivisions ? parseActivityNoDivisions(rawData, scored) : parseActivityWithDivisions(rawData, scored);
   // Resolve legacy headings before grouping so equivalent classes compete together.
   const normalizedActivities = parsedActivities.map(block => {
+    // Keep distinct association classes separate even when they share title points.
+    if (gaitedAssociationActivityKey(block.activity, showData)) return block;
     const key = resolveActivityKeyFromName(block.activity, showData.species);
     return key ? { ...block, activity: displayActivityNameForKey(key) } : block;
   });
